@@ -16,6 +16,19 @@ import { errorMessage } from '@/lib/errors';
 // --- Types ---
 type HealthStatus = 'safe' | 'warning' | 'critical';
 
+/** The signed-in user's profile as returned by fetchDashboardStateAction. */
+interface DashboardUser {
+  email?: string;
+  full_name?: string;
+  whatsapp_number?: string;
+  company_name?: string;
+  whatsapp_alerts_enabled?: boolean;
+  providers?: string[];
+  initials?: string;
+  credits?: number;
+  plan?: string;
+}
+
 // --- Components ---
 
 
@@ -331,9 +344,9 @@ function SettingsManagerModal({
 }: { 
   isOpen: boolean, 
   onClose: () => void, 
-  userState: any, 
-  onUpdate: (updates: any) => void,
-  historicalData: any[],
+  userState: DashboardUser | null, 
+  onUpdate: (updates: Partial<DashboardUser>) => void,
+  historicalData: AnalyzedProductSummary[],
   onAccountWiped: () => void
 }) {
   const [activeTab, setActiveTab] = useState<'Profile' | 'Security' | 'Billing' | 'Danger'>('Profile');
@@ -365,7 +378,7 @@ function SettingsManagerModal({
     userState.full_name, userState.whatsapp_number, userState.company_name, userState.whatsapp_alerts_enabled
   ]) : null;
 
-  if (seedKey !== null && seedKey !== seededFor) {
+  if (userState && seedKey !== null && seedKey !== seededFor) {
     setSeededFor(seedKey);
     setFullName(userState.full_name || '');
     setWhatsapp(userState.whatsapp_number || '');
@@ -814,7 +827,7 @@ export default function Dashboard() {
   const [selectedProduct, setSelectedProduct] = useState<AnalyzedProductSummary | null>(null);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [userState, setUserState] = useState<any>(null);
+  const [userState, setUserState] = useState<DashboardUser | null>(null);
   const [isIngestionModalOpen, setIsIngestionModalOpen] = useState(false);
   const [marketplaceFilter, setMarketplaceFilter] = useState<'all' | 'flipkart' | 'meesho'>('all');
   const [currentSkuIndex, setCurrentSkuIndex] = useState(0);
@@ -845,7 +858,7 @@ export default function Dashboard() {
             console.warn('[Dashboard] Direct Supabase fetch error:', liveError.message);
           } else if (liveRows && liveRows.length > 0) {
             // Map raw DB rows into AnalyzedProductSummary shape
-            const mapped: AnalyzedProductSummary[] = liveRows.map((p: any) => {
+            const mapped: AnalyzedProductSummary[] = liveRows.map((p) => {
               const intel = p.intelligence_data || p.intelligence || {};
               if ((!intel.defectTaxonomy || intel.defectTaxonomy.length === 0) && p.defect_clusters && Array.isArray(p.defect_clusters)) {
                 intel.defectTaxonomy = p.defect_clusters;
@@ -909,7 +922,7 @@ export default function Dashboard() {
         // localStorage AND the direct Supabase fetch returned nothing.
         const res = await fetchDashboardStateAction();
         if (res.success) {
-          setUserState(res.user);
+          setUserState(res.user ?? null);
           // Only fall back to server-action catalog if Tier 2 returned nothing
           setAnalyses(prev => {
             if (prev.length > 0) return prev; // already populated
@@ -998,7 +1011,7 @@ export default function Dashboard() {
           if (newId) setActiveAnalysisId(newId);
         }
 
-        setUserState((prev: any) => prev ? { ...prev, credits: Math.max(0, (prev.credits ?? 50) - updatedSummaries.length) } : prev);
+        setUserState((prev) => prev ? { ...prev, credits: Math.max(0, (prev.credits ?? 50) - updatedSummaries.length) } : prev);
 
         // Explicit success feedback toast
         showToast("Audit initiated successfully!", "success");
@@ -1022,7 +1035,7 @@ export default function Dashboard() {
               .order('created_at', { ascending: false });
 
             if (freshRows && freshRows.length > 0) {
-              const freshMapped: AnalyzedProductSummary[] = freshRows.map((p: any) => {
+              const freshMapped: AnalyzedProductSummary[] = freshRows.map((p) => {
                 const intel = p.intelligence_data || p.intelligence || {};
                 if ((!intel.defectTaxonomy || intel.defectTaxonomy.length === 0) && p.defect_clusters && Array.isArray(p.defect_clusters))
                   intel.defectTaxonomy = p.defect_clusters;
@@ -1059,7 +1072,7 @@ export default function Dashboard() {
 
         // Fetch user profile to update credits display
         fetchDashboardStateAction().then(res => {
-          if (res.success) setUserState(res.user);
+          if (res.success) setUserState(res.user ?? null);
         });
 
       } else {
@@ -1327,13 +1340,13 @@ export default function Dashboard() {
                     </span>
                   </div>
                   <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-1.5 scrollbar-thin scrollbar-thumb-white/10">
-                    {activeProduct.intelligence.vernacularDecoder.slice(0, 5).map((v: any, i: number) => (
+                    {activeProduct.intelligence.vernacularDecoder.slice(0, 5).map((v, i: number) => (
                       <div key={i} className="bg-black/30 border border-white/5 rounded-xl p-2.5 flex flex-col gap-0.5 shrink-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-[9px] font-bold text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20">{v.businessImpactCategory || 'Quality'}</span>
                           <span className="text-[9px] text-neutral-500">{v.detectedLanguage || 'Hinglish'}</span>
                         </div>
-                        <p className="text-xs text-neutral-200 font-serif italic leading-snug">&ldquo;{sanitizeCustomerQuote(v.rawVernacularText || v.originalTerm, activeProduct?.title)}&rdquo;</p>
+                        <p className="text-xs text-neutral-200 font-serif italic leading-snug">&ldquo;{sanitizeCustomerQuote(v.rawVernacularText || v.originalTerm || '', activeProduct?.title)}&rdquo;</p>
                         <p className="text-[10px] text-emerald-400 font-mono">{v.englishMeaning}</p>
                       </div>
                     ))}
@@ -1383,7 +1396,7 @@ export default function Dashboard() {
         onClose={() => setIsSettingsModalOpen(false)}
         userState={userState}
         historicalData={analyses}
-        onUpdate={(updates) => setUserState((prev: any) => ({ ...prev, ...updates }))}
+        onUpdate={(updates) => setUserState((prev) => ({ ...prev, ...updates }))}
         onAccountWiped={handleSignOut}
       />
 
