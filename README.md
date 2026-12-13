@@ -5,7 +5,7 @@ Paste a Flipkart or Meesho product link, and ReviewLens reads the customer revie
 
 **Live demo (no login): [reviewlens-hazel.vercel.app/demo](https://reviewlens-hazel.vercel.app/demo)**
 
-> **Status:** built and deployed as a SaaS prototype, then paused. Every audit called a paid scraping service (Bright Data) and the Gemini API, so running it without paying users was not sustainable. The public site now runs as a demo: live audits, sign-up and login are switched off, and no payment system was ever connected. The demo uses sample data, processed by the same pipeline code, and makes no paid calls. See [Lessons learned](#lessons-learned).
+> **Status:** a personal learning project. I built and deployed it, then paused it. Every audit called a paid scraping service (Bright Data) and the Gemini API, so every test cost money. The public site now runs as a demo: live audits, sign-up and login are switched off, and no payment system was ever connected. The demo uses sample data, processed by the same pipeline code, and makes no paid calls. See [Lessons learned](#lessons-learned).
 
 ![ReviewLens dashboard with sample data](docs/screenshots/dashboard.png)
 
@@ -28,7 +28,7 @@ Paste a Flipkart or Meesho product link, and ReviewLens reads the customer revie
 | **Fake review radar** | Each review checked against 5 signals. Every flag can be explained, because it is rule-based, not a black box. |
 | **Return-loss estimate (₹)** | An estimate of the monthly and annual money lost to returns for each defect, with every assumption visible. |
 | **AI competitor suggestions** | Likely category leaders and their strengths, clearly labelled as AI suggestions, not measured data. |
-| **SaaS features** | Sign-up/login, roles (viewer, analyst, org admin, superadmin), 3 plans with quotas, an admin console, saved audits and PDF executive reports. |
+| **App features** | Sign-up/login, roles (viewer, analyst, org admin, superadmin), plan-based usage limits, an admin console, saved audits and PDF reports. |
 
 ---
 
@@ -156,7 +156,7 @@ Optional: set passwords in `.env.local` and run `npx tsx scripts/seed-users.ts` 
 
 ## Lessons learned
 
-1. **Cost is a feature.** Each audit paid for page fetching and for AI calls. With no paying users, the bill grew with every test. Next time I would cache results per product, send only negative and mixed reviews to the AI, use the smallest model that works, and set a hard monthly budget from day one.
+1. **Cost is a feature.** Each audit paid for page fetching and for AI calls, so the bill grew with every test. Next time I would cache results per product, send only negative and mixed reviews to the AI, use the smallest model that works, and set a hard monthly budget from day one.
 2. **Never trust free-form AI output.** Asking for a fixed JSON schema, validating every reply and retrying with a fallback model made the pipeline reliable.
 3. **Scrapers break, so plan for it.** Using three extraction levels, with AI as the last resort, kept the pipeline working when marketplace HTML changed.
 4. **Show your assumptions.** For money figures, a clearly labelled estimate builds more trust than a precise-looking number.
