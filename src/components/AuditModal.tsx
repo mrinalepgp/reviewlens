@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { PLANS, formatInr } from '@/lib/pricing';
 
 const MAX_REVIEW_CAP = 2000;
 
@@ -499,7 +500,7 @@ export default function AuditModal({
                   <span className="text-xs font-bold text-indigo-300 uppercase tracking-wider block">Pre-Flight Audit Estimation</span>
                   <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1 shrink-0 font-sans">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    Verified Sample: {effectiveReviewCount.toLocaleString()} Live Reviews Audited
+                    {effectiveReviewCount.toLocaleString()} Reviews Will Be Audited
                   </span>
                 </div>
                 {isEstimating ? (
@@ -576,12 +577,11 @@ export default function AuditModal({
             </div>
 
             <div className="bg-amber-500/10 border border-amber-500/20 p-3 rounded-xl text-[11px] text-amber-300 text-left">
-              <strong>Growth Seller Plan Benefits (₹1,499/mo):</strong>
+              <strong>Growth Plan Benefits ({formatInr(PLANS.growth.priceInr)}/mo):</strong>
               <ul className="list-disc list-inside mt-1 space-y-0.5 text-neutral-300">
-                <li>Audit up to 10,000+ reviews per temporal cohort</li>
-                <li>Time-Machine YoY/MoM seasonal variance analysis</li>
+                <li>Audit up to {PLANS.growth.reviewDepthCap} reviews per product</li>
                 <li>Unlimited product links in catalog</li>
-                <li>Bilingual English/Hindi factory QA mandate downloads</li>
+                <li>Factory QA memo and listing-fix downloads</li>
               </ul>
             </div>
 
@@ -589,11 +589,11 @@ export default function AuditModal({
               <button
                 onClick={() => {
                   if (onUpgrade) onUpgrade();
-                  else alert('Redirecting to Growth Seller Subscription (₹1,499)...');
+                  else console.info('Upgrade flow is not connected in this demo build.');
                 }}
                 className="w-full py-2.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-400 hover:to-indigo-500 text-white rounded-xl text-xs font-black shadow-lg uppercase tracking-wider"
               >
-                Upgrade to Growth Seller — ₹1,499
+                Upgrade to Growth — {formatInr(PLANS.growth.priceInr)}
               </button>
 
               <button

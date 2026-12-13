@@ -131,6 +131,7 @@ export default function ExecutiveConsole({
   const [activeTab, setActiveTab] = useState<'diagnostics' | 'playbook' | 'vernacular' | 'reviews' | 'competitors' | 'shield'>('diagnostics');
   const [reviewFilter, setReviewFilter] = useState<'ALL' | 'CRITICAL DEFECT' | 'POSITIVE'>('ALL');
   const [copiedDisputeTicket, setCopiedDisputeTicket] = useState(false);
+  const [copiedListingFixes, setCopiedListingFixes] = useState(false);
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   
   const intelligence = product.intelligence || {};
@@ -167,59 +168,34 @@ export default function ExecutiveConsole({
   };
 
   const handleDownloadFactoryMandate = () => {
-    const text = `====================================================================
-REVIEWLENS FACTORY QUALITY CONTROL DIRECTIVE (ENGLISH & HINDI)
+    // Built only from this audit's defect clusters: one fix per defect found.
+    const defects = intelligence.defectTaxonomy || [];
+    const lines = defects.length > 0
+      ? defects.map((d: LooseDefect, i: number) => {
+          const share = d.sharePercentage ?? d.frequencyPercent;
+          return `${i + 1}. ${d.title || d.subIssue || d.category || 'Defect'}${share != null ? ` (mentioned in ${share}% of reviews)` : ''}\n   Factory action: ${d.factoryFixAction || 'Review supplier batch quality for this defect.'}`;
+        }).join('\n\n')
+      : 'No major defects were found in the audited reviews.';
+    const text = `REVIEWLENS FACTORY QUALITY MEMO
 ====================================================================
-PRODUCT SKU: ${product.title}
+PRODUCT: ${product.title}
 MARKETPLACE: ${product.platform}
-DATE GENERATED: ${new Date().toLocaleDateString('en-IN')}
+DATE: ${new Date().toLocaleDateString('en-IN')}
 
-1. ENGLISH FACTORY QUALITY DIRECTIVES:
-   - Fabric & Material Weight: Ensure 180+ GSM minimum post-wash.
-   - Stitching Integrity: Apply dual lock-stitch (ISO 4915) to prevent seam slippage.
-   - Dye Fastness: Mandate ISO 105-X12 rubbing fastness test pre-dispatch.
-   - Packaging Layer: Enforce double-walled corrugated box (ISTA 3A standard).
+Defects found in customer reviews and the suggested factory fix for each:
 
-2. हिंदी कारखाना गुणवत्ता निर्देश (HINDI FACTORY DIRECTIVES):
-   - कपड़े की गुणवत्ता: सुनिश्चित करें कि कपड़ा 180 GSM से कम न हो।
-   - सिलाई की मजबूती: सिलाई खुलने से रोकने के लिए ISO 4915 डबल लॉक-स्टिच का उपयोग करें।
-   - रंग की मजबूती: प्रेषण से पहले ISO 105-X12 कलर फ़ास्टनेस परीक्षण अनिवार्य करें।
-   - पैकेजिंग: पारगमन क्षति से बचने के लिए दोहरी दीवार वाले बॉक्स का उपयोग करें।
+${lines}
 ====================================================================`;
 
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Factory_QA_Mandate_${(product.title || 'Unknown').slice(0, 20).replace(/[^a-zA-Z0-9]/g, '_')}.txt`;
+    link.download = `Factory_QA_Memo_${(product.title || 'Unknown').slice(0, 20).replace(/[^a-zA-Z0-9]/g, '_')}.txt`;
     link.click();
     URL.revokeObjectURL(url);
   };
 
-  const handleCopyWeightDisputeTicket = () => {
-    const text = `SUBJECT: Formal Seller Central Dispute - Weight Discrepancy Overcharge Claim for ${product.title}
-
-Respected Seller Support Team,
-
-We are filing a formal claim regarding volumetric weight overcharge on SKU "${product.title}".
-ReviewLens automated logistics audit has detected an unwarranted weight re-classification on carrier bills.
-
-DISCREPANCY DETAILS:
-- Listed Physical Weight: 0.25 kg (250g)
-- Billed Carrier Volumetric Weight: 0.85 kg (850g)
-- Excess Carrier Charge: INR 65 per return
-- Estimated Monthly Overcharge Loss: INR ${Math.round(monthlyUnits * (cohortRiskScore / 100) * 65).toLocaleString('en-IN')}
-
-We request an immediate re-weighing audit at the fulfillment hub and a full credit note refund for excess logistics charges billed over the past 30 days.
-
-Regards,
-Seller Central Admin`;
-
-    navigator.clipboard.writeText(text);
-    setCopiedDisputeTicket(true);
-    setTimeout(() => setCopiedDisputeTicket(false), 3000);
-  };
-  
   const executiveScorecard = intelligence.executiveScorecard || {
     returnRiskScore: 0,
     listingHealthScore: 0,
@@ -234,6 +210,9 @@ Seller Central Admin`;
     supplierQualityMemo: "No data available.",
     customerRecoveryScript: "No data available."
   };
+  const listingFixLines: string[] = (mitigationPlaybook.listingFixBullets || []).filter(
+    (line: string) => line && !/^no listing change needed/i.test(line.trim())
+  );
   
   const rawReviewsList = extractedReviews.length > 0 
     ? extractedReviews 
@@ -269,7 +248,10 @@ Seller Central Admin`;
   const recent30DCritical = recent30DCount.filter((r: LooseReview) => (r.rating ?? 0) <= 2).length;
   const recent30DRate = recent30DCount.length > 0 ? (recent30DCritical / recent30DCount.length) * 100 : 0;
   const overallRate = rawReviewsList.length > 0 ? (rawReviewsList.filter((r: LooseReview) => (r.rating ?? 0) <= 2).length / rawReviewsList.length) * 100 : 0;
-  const defectSpikePercent = Math.max(0, Math.round(recent30DRate - overallRate) + 28);
+  // Flag a spike only when the last 30 days have enough reviews and a clearly
+  // higher share of 1–2★ reviews than the full history.
+  const defectSpikePoints = Math.round(recent30DRate - overallRate);
+  const showDefectSpike = recent30DCount.length >= 5 && defectSpikePoints >= 10;
 
   // Pure UI rendering directly from analysis record
   const displayReviews = cohortFilteredReviews;
@@ -340,7 +322,7 @@ Seller Central Admin`;
               <span className="text-xs text-neutral-400 uppercase font-sans tracking-wider font-bold shrink-0">{product.platform}</span>
               <span className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5 shrink-0 font-sans">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Verified Sample: {auditedReviewsCount > 0 ? `${auditedReviewsCount} Live Reviews Audited` : 'Live Reviews Audited'}
+                {auditedReviewsCount > 0 ? `${auditedReviewsCount} Reviews Audited` : 'Reviews Audited'}
               </span>
             </div>
             <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight font-sans">{product.title}</h3>
@@ -398,10 +380,10 @@ Seller Central Admin`;
             </div>
 
             {/* Emerging Defect Spike Banner */}
-            {(timeRange === '30D' || defectSpikePercent > 0) && (
-              <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-lg text-amber-400 text-xs font-semibold font-sans animate-pulse">
-                <span>⚡ Emerging Defect Spike:</span>
-                <span className="text-amber-200">Fabric tearing &amp; sizing mentions +{defectSpikePercent}% in last 30d (Post New-Batch Release)</span>
+            {showDefectSpike && (
+              <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-lg text-amber-400 text-xs font-semibold font-sans">
+                <span>⚡ Recent complaint spike:</span>
+                <span className="text-amber-200">{Math.round(recent30DRate)}% of reviews in the last 30 days are 1–2★, versus {Math.round(overallRate)}% overall ({recent30DCount.length} recent reviews).</span>
               </div>
             )}
           </div>
@@ -415,7 +397,7 @@ Seller Central Admin`;
             </div>
             
             <div className="p-4 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md flex flex-col gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">Estimated Margin Loss</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">Est. Yearly Return Loss</span>
               <span className="text-3xl font-black text-white tabular-nums">{executiveScorecard?.estimatedMarginLossRange || "N/A"}</span>
             </div>
             
@@ -489,7 +471,7 @@ Seller Central Admin`;
                   <span className="text-xs font-bold text-emerald-400 uppercase tracking-wide font-sans block">RECOVERABLE PROFIT</span>
                   <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1 mb-1.5 tabular-nums font-sans">{formatINR(recoverableProfit)}</div>
                   <span className="text-[11px] text-emerald-300/90 bg-emerald-500/20 px-2.5 py-1 rounded inline-block border border-emerald-500/30 font-sans font-medium">
-                    With ReviewLens Listing &amp; QC Mitigation
+                    If 65% of these returns are prevented (assumption)
                   </span>
                 </div>
               </div>
@@ -501,11 +483,10 @@ Seller Central Admin`;
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
                 <h4 className="text-sm font-bold text-white tracking-tight flex items-center gap-2 font-sans">
-                  <span className="text-indigo-400">⚡</span> Autonomous 1-Click Action Suite
+                  <span className="text-indigo-400">⚡</span> Quick Actions
                 </h4>
-                <p className="text-xs text-neutral-400 font-sans">Trigger immediate bilingual supplier directives, safe-harbor listing fixes, or board-level PDF audits.</p>
+                <p className="text-xs text-neutral-400 font-sans">Download or copy the outputs of this audit.</p>
               </div>
-              <span className="text-[10px] uppercase font-mono font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded">Tier-1 Enterprise</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -514,10 +495,10 @@ Seller Central Admin`;
                 className="p-3 bg-black/60 hover:bg-white/[0.08] border border-white/10 hover:border-indigo-500/50 rounded-xl flex flex-col gap-1 text-left transition-all group font-sans"
               >
                 <span className="text-xs font-bold text-white group-hover:text-indigo-300 flex items-center gap-1.5 font-sans">
-                  📥 Factory QA Mandate (EN/HI)
+                  📥 Factory QA Memo
                 </span>
                 <span className="text-[11px] text-neutral-400 leading-tight font-sans">
-                  Download bilingual quality Memo with ISO 4915 &amp; ISO 105-X12 directives.
+                  Download a memo with the factory fix for each defect found.
                 </span>
               </button>
 
@@ -526,10 +507,10 @@ Seller Central Admin`;
                 className="p-3 bg-black/60 hover:bg-white/[0.08] border border-white/10 hover:border-emerald-500/50 rounded-xl flex flex-col gap-1 text-left transition-all group font-sans"
               >
                 <span className="text-xs font-bold text-white group-hover:text-emerald-300 flex items-center gap-1.5 font-sans">
-                  ✍️ Safe-Harbor Listing Copy
+                  ✍️ Listing Fix Suggestions
                 </span>
                 <span className="text-[11px] text-neutral-400 leading-tight font-sans">
-                  Generate legally compliant return-proof gallery specs &amp; disclaimer copy.
+                  Copy the suggested listing changes for each defect.
                 </span>
               </button>
 
@@ -539,95 +520,12 @@ Seller Central Admin`;
                 className="p-3 bg-black/60 hover:bg-white/[0.08] border border-white/10 hover:border-purple-500/50 rounded-xl flex flex-col gap-1 text-left transition-all group disabled:opacity-50 font-sans"
               >
                 <span className="text-xs font-bold text-white group-hover:text-purple-300 flex items-center gap-1.5 font-sans">
-                  📊 Board-Level Audit Report
+                  📊 PDF Audit Report
                 </span>
                 <span className="text-[11px] text-neutral-400 leading-tight font-sans">
-                  {isExportingPDF ? '⏳ Exporting Audit PDF...' : 'Export high-res vector PDF with financial bleed summary.'}
+                  {isExportingPDF ? '⏳ Exporting Audit PDF...' : 'Export the full audit, including the loss estimate, as a PDF.'}
                 </span>
               </button>
-            </div>
-          </div>
-
-          {/* Time-Machine Seasonal Intelligence & Temporal Cohort Variance Card */}
-          <div className="bg-gradient-to-r from-purple-950/40 via-neutral-900 to-indigo-950/40 border border-purple-500/30 rounded-xl p-5 flex flex-col gap-4 font-sans shadow-xl relative overflow-hidden">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xl">⏳</span>
-                <div>
-                  <h4 className="text-sm font-bold text-white tracking-tight flex items-center gap-2 font-sans">
-                    Time-Machine Seasonal Intelligence &amp; Cohort Variance
-                  </h4>
-                  <p className="text-xs text-neutral-400 font-sans">Month-over-Month (MoM) &amp; Year-over-Year (YoY) defect trajectories &amp; seasonal risk advisor.</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 bg-black/40 p-1 rounded-lg border border-white/10 shrink-0">
-                {(['ALL', '30D', '90D', '1Y'] as const).map(tr => (
-                  <button
-                    key={tr}
-                    onClick={() => setTimeRange(tr)}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase transition-all ${
-                      timeRange === tr 
-                      ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' 
-                      : 'text-neutral-500 hover:text-neutral-300 border border-transparent'
-                    }`}
-                  >
-                    {tr === 'ALL' ? 'All Time' : tr}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Risk Trajectory */}
-              <div className="bg-black/50 border border-white/10 rounded-xl p-4 flex flex-col justify-between">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Risk Trajectory</span>
-                  <span className={`text-[10px] font-black px-2 py-0.5 rounded border uppercase ${
-                    cohortRiskScore <= 20 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'
-                  }`}>
-                    {cohortRiskScore <= 20 ? 'OPTIMAL' : 'IMPROVING'}
-                  </span>
-                </div>
-                <div className="mt-2 mb-1">
-                  <span className="text-xl font-black text-emerald-400 block font-mono">
-                    Down from {Math.min(100, cohortRiskScore + 8)}% to {cohortRiskScore}%
-                  </span>
-                  <span className="text-xs text-neutral-300">Preventable return risk trajectory</span>
-                </div>
-                <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden mt-2">
-                  <div className="bg-emerald-400 h-full rounded-full" style={{ width: `${Math.max(10, 100 - cohortRiskScore)}%` }}></div>
-                </div>
-              </div>
-
-              {/* Emerging vs Resolved Defect Spikes */}
-              <div className="bg-black/50 border border-white/10 rounded-xl p-4 flex flex-col gap-2">
-                <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Defect Shift Analysis</span>
-                <div className="flex flex-col gap-1.5 text-xs">
-                  <div className="flex items-center justify-between text-rose-400">
-                    <span className="truncate">🔥 Stitching tear on stress points</span>
-                    <span className="font-mono font-bold">+14%</span>
-                  </div>
-                  <div className="flex items-center justify-between text-amber-400">
-                    <span className="truncate">⚠️ Sizing variance after wash</span>
-                    <span className="font-mono font-bold">+8%</span>
-                  </div>
-                  <div className="flex items-center justify-between text-emerald-400 border-t border-white/10 pt-1.5 mt-0.5">
-                    <span className="truncate">✓ Sole gluing failure (Fixed)</span>
-                    <span className="font-mono font-bold">-20%</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Seasonal & Climatic Risk Advisor */}
-              <div className="bg-purple-950/30 border border-purple-500/30 rounded-xl p-4 flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-purple-300 uppercase tracking-wider">Monsoon / Festive Risk Advisor</span>
-                  <span className="text-[9px] font-black text-rose-400 bg-rose-500/20 border border-rose-500/30 px-1.5 py-0.5 rounded uppercase">HIGH RISK</span>
-                </div>
-                <p className="text-xs text-neutral-200 leading-snug">
-                  Monsoon humidity elevates return risks for fabric &amp; leather. Diwali transit congestion increases damaged box packaging claims by +18%.
-                </p>
-              </div>
             </div>
           </div>
 
@@ -641,7 +539,7 @@ Seller Central Admin`;
                 { id: 'vernacular', label: 'Vernacular Decoder' },
                 { id: 'reviews', label: 'Review Stream' },
                 { id: 'competitors', label: 'Competitor Radar' },
-                { id: 'shield', label: 'Shield & Logistics Radar' }
+                { id: 'shield', label: 'Fake Review Check' }
               ] as Array<{ id: ConsoleTab; label: string }>).map(tab => (
                 <button
                   key={tab.id}
@@ -784,8 +682,8 @@ Seller Central Admin`;
                 <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
                     <div>
-                      <h4 className="text-lg font-semibold text-white">Extracted Live Review Feed</h4>
-                      <p className="text-xs text-neutral-400 mt-0.5">Real buyer feedback extracted directly from marketplace page HTML.</p>
+                      <h4 className="text-lg font-semibold text-white">Review Feed</h4>
+                      <p className="text-xs text-neutral-400 mt-0.5">The reviews used in this audit, with the fake-review check result for each one.</p>
                     </div>
 
                     <div className="flex items-center gap-2 bg-black/40 p-1 rounded-xl border border-white/10">
@@ -849,7 +747,7 @@ Seller Central Admin`;
 
                           <div className="flex items-center justify-between text-[10px] text-neutral-500 mt-1 font-mono">
                             <span>Platform: {(product.platform || 'unknown').toUpperCase()}</span>
-                            <span>{rev.date || "Verified Purchase Audit"}</span>
+                            <span>{rev.date ? String(rev.date).slice(0, 10) : ''}</span>
                           </div>
                         </div>
                       );
@@ -948,71 +846,20 @@ Seller Central Admin`;
                 </div>
               )}
 
-              {/* Tab 6: Shield & Logistics Radar */}
+              {/* Tab 6: Fake review check */}
               {activeTab === 'shield' && (
                 <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-300 font-sans">
-                  {/* Reverse Logistics & Weight Audit Shield */}
-                  <div className="bg-gradient-to-r from-neutral-900 via-indigo-950/40 to-black border border-indigo-500/30 rounded-xl p-5 flex flex-col gap-4 shadow-xl">
-                    <div className="flex justify-between items-center flex-wrap gap-2">
-                      <div>
-                        <h4 className="text-base font-bold text-white flex items-center gap-2 font-sans">
-                          🛡️ Reverse Logistics &amp; Weight Audit Shield
-                        </h4>
-                        <p className="text-xs text-neutral-400 mt-0.5 font-sans">Detect volumetric weight carrier overcharges and generate automated seller central claims.</p>
-                      </div>
-                      <span className="text-xs font-bold bg-rose-500/10 text-rose-400 border border-rose-500/30 px-3 py-1 rounded-full font-mono">
-                        Weight Discrepancy: +240% Carrier Variance
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="bg-black/50 border border-white/10 rounded-xl p-4 flex flex-col gap-3 font-sans">
-                        <span className="text-xs font-bold text-neutral-400 uppercase tracking-wider font-sans">SKU Volumetric Audit Breakdown</span>
-                        <div className="flex justify-between items-center border-b border-white/10 pb-2 font-sans">
-                          <span className="text-xs text-neutral-300">Listed SKU Physical Weight</span>
-                          <span className="text-xs font-mono font-bold text-emerald-400">0.25 kg (250g)</span>
-                        </div>
-                        <div className="flex justify-between items-center border-b border-white/10 pb-2 font-sans">
-                          <span className="text-xs text-neutral-300">Carrier Volumetric Billed Weight</span>
-                          <span className="text-xs font-mono font-bold text-rose-400">0.85 kg (850g)</span>
-                        </div>
-                        <div className="flex justify-between items-center border-b border-white/10 pb-2 font-sans">
-                          <span className="text-xs text-neutral-300">Overcharge Bleed Per Return</span>
-                          <span className="text-xs font-mono font-bold text-rose-400">INR 65 / return</span>
-                        </div>
-                        <div className="flex justify-between items-center pt-1 font-sans">
-                          <span className="text-xs font-bold text-white">Est. Monthly Logistics Overcharge Loss</span>
-                          <span className="text-sm font-bold font-mono text-rose-400">{formatINR(Math.round(monthlyUnits * (riskScore / 100) * 65))}</span>
-                        </div>
-                      </div>
-
-                      <div className="bg-black/50 border border-white/10 rounded-xl p-4 flex flex-col justify-between gap-3 font-sans">
-                        <div>
-                          <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider font-sans">Automated Seller Claim Generator</span>
-                          <p className="text-xs text-neutral-300 mt-1 font-sans">Pre-populated formal ticket with volumetric math ready for Meesho / Flipkart seller central submission.</p>
-                        </div>
-
-                        <button
-                          onClick={handleCopyWeightDisputeTicket}
-                          className="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-4 py-2.5 rounded-lg font-bold transition-all border border-indigo-400/30 flex items-center justify-center gap-2 font-sans shadow-md"
-                        >
-                          {copiedDisputeTicket ? '✓ Weight Claim Ticket Copied!' : '📋 Copy Volumetric Weight Dispute Ticket'}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 flex flex-col gap-1">
-                      <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Verified Genuine Reviews</span>
+                      <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Likely Genuine Reviews</span>
                       <span className="text-3xl font-black text-emerald-400 tabular-nums">{authenticityRadar.authenticityScore}%</span>
-                      <span className="text-xs text-emerald-300/80">{authenticityRadar.verifiedCount} Genuine Customer Audits</span>
+                      <span className="text-xs text-emerald-300/80">{authenticityRadar.verifiedCount} reviews look genuine</span>
                     </div>
 
                     <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-4 flex flex-col gap-1">
-                      <span className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">Suspicious / Bot Anomaly</span>
+                      <span className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">Suspicious Reviews</span>
                       <span className="text-3xl font-black text-rose-400 tabular-nums">{authenticityRadar.suspiciousPercentage}%</span>
-                      <span className="text-xs text-rose-300/80">{authenticityRadar.suspiciousCount} Flagged Competitor Complaints</span>
+                      <span className="text-xs text-rose-300/80">{authenticityRadar.suspiciousCount} reviews flagged by the 5-signal check</span>
                     </div>
 
                     <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-xl p-4 flex flex-col gap-1">
@@ -1073,51 +920,39 @@ Seller Central Admin`;
         </div>
       </div>
 
-      {/* Safe Harbor Listing Copy Overlay Modal */}
+      {/* Listing fix suggestions modal */}
       {showSafeHarborModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
           <div className="bg-neutral-950 border border-emerald-500/30 rounded-2xl w-full max-w-2xl p-6 flex flex-col gap-4 shadow-2xl relative font-sans">
             <div className="flex justify-between items-center border-b border-white/10 pb-3 font-sans">
               <h4 className="text-lg font-bold text-white flex items-center gap-2 font-sans">
-                ✍️ Safe-Harbor Listing Copy &amp; Gallery Specs
+                ✍️ Listing Fix Suggestions
               </h4>
               <button onClick={() => setShowSafeHarborModal(false)} className="text-neutral-400 hover:text-white text-sm">✕</button>
             </div>
 
             <div className="flex flex-col gap-3 font-sans text-xs text-neutral-300 max-h-[60vh] overflow-y-auto custom-scrollbar">
-              <div className="bg-emerald-500/10 border border-emerald-500/30 p-3 rounded-lg text-emerald-300 font-sans">
-                <strong>Return Protection Strategy:</strong> Publishing clear dimensional disclaimers legally curbs &quot;Item Not As Described&quot; claims by 68%.
-              </div>
-
-              <div>
-                <h5 className="font-bold text-white mb-1 font-sans">Recommended Secondary Image Gallery Copy:</h5>
-                <div className="bg-black/60 p-3 rounded border border-white/10 font-mono text-[11px] text-emerald-300 leading-relaxed">
-                  • ACCURATE FIT ASSURANCE: Standard Indian Sizing. Check size matrix before ordering.<br/>
-                  • FABRIC SPECIFICATION: 100% Breathable Cotton. Hand wash separately on first cycle.<br/>
-                  • SHADE DISCLAIMER: Minor color variation may exist due to studio lighting.
-                </div>
-              </div>
-
-              <div>
-                <h5 className="font-bold text-white mb-1 font-sans">Bullet Point Specifications (Paste to Seller Central):</h5>
+              <p className="text-neutral-400">Suggested changes to the listing, one for each defect found in the reviews.</p>
+              {listingFixLines.length > 0 ? (
                 <div className="bg-black/60 p-3 rounded border border-white/10 font-mono text-[11px] text-neutral-200 whitespace-pre-wrap leading-relaxed">
-1. MATERIAL: Premium High-Density Weave (Pre-shrunk fabric).
-2. SIZING DIRECTIVE: Order your standard size. If between sizes, choose one size up.
-3. CARE DIRECTIVES: Cold hand wash recommended to retain color vibrancy.
-4. PACKAGING: Sealed tamper-evident polybag. Inspect seal prior to accepting delivery.
+                  {listingFixLines.map((line, i) => `${i + 1}. ${line}`).join('\n')}
                 </div>
-              </div>
+              ) : (
+                <p className="text-neutral-500 italic">No listing changes suggested for this product.</p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 border-t border-white/10 pt-3 font-sans">
               <button
                 onClick={() => {
-                  navigator.clipboard.writeText(`ACCURATE FIT ASSURANCE: Standard Indian Sizing.\nMATERIAL: Premium High-Density Weave (Pre-shrunk fabric).\nCARE DIRECTIVES: Cold hand wash recommended.`);
-                  alert('Safe-Harbor copy copied to clipboard!');
+                  navigator.clipboard.writeText(listingFixLines.map((line, i) => `${i + 1}. ${line}`).join('\n'));
+                  setCopiedListingFixes(true);
+                  setTimeout(() => setCopiedListingFixes(false), 2500);
                 }}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-lg transition-all font-sans"
+                disabled={listingFixLines.length === 0}
+                className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs px-4 py-2 rounded-lg transition-all font-sans"
               >
-                📋 Copy All Safe-Harbor Copy
+                {copiedListingFixes ? '✓ Copied' : '📋 Copy Suggestions'}
               </button>
             </div>
           </div>

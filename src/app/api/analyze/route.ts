@@ -2,10 +2,15 @@ import { NextResponse } from 'next/server';
 import { createClient, getAuthenticatedUser } from '@/utils/supabase/server';
 import { analyzeUrlsAction } from '@/app/actions';
 import { errorMessage } from '@/lib/errors';
+import { LIVE_AUDITS_PAUSED_MESSAGE, liveAuditsEnabled } from '@/lib/liveAudits';
 
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
+  if (!liveAuditsEnabled()) {
+    return NextResponse.json({ success: false, error: LIVE_AUDITS_PAUSED_MESSAGE }, { status: 503 });
+  }
+
   try {
     const scrapDoKey = process.env.SCRAPDO_API_KEY || process.env.SCRAPEDO_API_KEY;
     const geminiKey = process.env.GEMINI_API_KEY;

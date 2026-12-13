@@ -44,7 +44,7 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
           <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-5xl text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-indigo-300 mb-4 shadow-sm">
               <span className="flex h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
-              ReviewLens v1.0 is live — Stop Return Bleed
+              Open-source side project · Try the demo
             </div>
             
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 max-w-4xl mx-auto leading-tight sm:leading-none">
@@ -60,10 +60,10 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
             
             <div className="flex items-center justify-center gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <Link 
-                href="/login" 
+                href="/demo" 
                 className="group relative flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-full font-bold text-sm transition-all shadow-[0_0_20px_rgba(79,70,229,0.35)] hover:shadow-[0_0_25px_rgba(79,70,229,0.5)]"
               >
-                Start Free Trial
+                Try the Demo
                 <svg className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
@@ -78,16 +78,16 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto animate-in fade-in duration-700 delay-150">
               <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-sm">
-                <span className="text-2xl font-black text-white">Flipkart</span>
-                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">& Meesho Product Links</span>
+                <span className="text-2xl font-black text-white">Flipkart + Meesho</span>
+                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">Paste a Product Link</span>
               </div>
               <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-sm">
-                <span className="text-2xl font-black text-white">5-signal</span>
+                <span className="text-2xl font-black text-white">5 Signals</span>
                 <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">Explainable Fake Review Check</span>
               </div>
               <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-sm">
-                <span className="text-2xl font-black text-white">Hinglish</span>
-                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">& Benglish Reviews Understood</span>
+                <span className="text-2xl font-black text-white">Hinglish + Benglish</span>
+                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">Reviews Decoded to English</span>
               </div>
             </div>
 
@@ -116,6 +116,7 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
               <div className="absolute inset-0 bg-gradient-to-t from-indigo-500/15 via-transparent to-transparent pointer-events-none" />
               <div className="h-52 sm:h-64 w-full rounded-lg border border-white/5 bg-neutral-950 flex flex-col items-center justify-center relative overflow-hidden p-4">
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(79,70,229,0.12),transparent_70%)]" />
+                <span className="absolute top-2 right-3 z-20 text-[9px] font-bold uppercase tracking-widest text-neutral-500">Illustration</span>
                 <div className="relative flex flex-col items-center gap-4 z-10 w-full max-w-lg">
                   <div className="flex gap-4 w-full justify-center">
                     <div className="flex-1 p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-center backdrop-blur-md">
