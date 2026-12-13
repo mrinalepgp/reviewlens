@@ -84,6 +84,8 @@ export interface LooseCompetitorRadar {
     advantage?: string;
   }>;
   keyTakeaways?: string[];
+  /** True when competitors are qualitative AI suggestions, not measured data. */
+  isAiEstimate?: boolean;
 }
 
 // ──────────────────────────────────────────────────────────────────────────────

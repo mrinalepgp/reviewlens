@@ -39,7 +39,7 @@ export const PLANS: Record<PlanCode, Plan> = {
     features: [
       '25 tracked SKUs',
       '50 reviews ingested per audit',
-      'Amazon, Flipkart & Meesho connectors',
+      'Flipkart & Meesho connectors (Amazon experimental)',
       'Aspect-based sentiment breakdown',
       'CSV export',
     ],

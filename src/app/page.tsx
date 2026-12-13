@@ -78,16 +78,16 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto animate-in fade-in duration-700 delay-150">
               <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-sm">
-                <span className="text-2xl font-black text-white">₹2.4Cr+</span>
-                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">Capital Protected</span>
+                <span className="text-2xl font-black text-white">Flipkart</span>
+                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">& Meesho Product Links</span>
               </div>
               <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-sm">
-                <span className="text-2xl font-black text-white">12,000+</span>
-                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">Defect Clusters Resolved</span>
+                <span className="text-2xl font-black text-white">5-signal</span>
+                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">Explainable Fake Review Check</span>
               </div>
               <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-sm">
-                <span className="text-2xl font-black text-white">1.8M+</span>
-                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">Reviews Analyzed</span>
+                <span className="text-2xl font-black text-white">Hinglish</span>
+                <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">& Benglish Reviews Understood</span>
               </div>
             </div>
 
@@ -237,7 +237,7 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
             <div className="mt-10 sm:mt-12 rounded-xl border border-indigo-500/20 bg-gradient-to-br from-indigo-950/40 via-neutral-900/60 to-neutral-950/40 p-6 sm:p-8 text-center relative overflow-hidden">
               <div className="relative z-10 max-w-2xl mx-auto">
                 <h3 className="text-2xl font-bold text-white mb-2">Ready to stop preventable return losses?</h3>
-                <p className="text-xs sm:text-sm text-neutral-400 mb-6">Join top D2C brands proactively safeguarding margins every day.</p>
+                <p className="text-xs sm:text-sm text-neutral-400 mb-6">Find out which product problems are costing you returns, and what to fix first.</p>
                 <Link 
                   href="/login" 
                   className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-full font-bold text-sm transition-all shadow-[0_0_20px_rgba(79,70,229,0.35)] hover:shadow-[0_0_25px_rgba(79,70,229,0.5)]"
@@ -313,11 +313,11 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
             <div className="space-y-4">
               <div className="p-5 rounded-xl border border-white/10 bg-white/[0.02]">
                 <h3 className="text-base font-semibold mb-1.5 text-white">How does ReviewLens extract product review data securely?</h3>
-                <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed">We utilize a resilient, real-time extraction pipeline that mimics natural navigation to aggregate public review data without triggering marketplace anti-bot blocks.</p>
+                <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed">Reviews are collected from public product pages through a third-party data service. No seller login or marketplace credentials are needed.</p>
               </div>
               <div className="p-5 rounded-xl border border-white/10 bg-white/[0.02]">
                 <h3 className="text-base font-semibold mb-1.5 text-white">How accurate is the Margin Loss formula?</h3>
-                <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed">Highly accurate. Our intelligence engine calculates margin bleed by dynamically weighting average selling price (ASP), reverse shipping logistics penalties, and verified defect complaint ratios.</p>
+                <p className="text-neutral-400 text-xs sm:text-sm leading-relaxed">It is an estimate, and the assumptions are shown. Margin loss = selling price x estimated monthly orders x return risk x how often the defect appears in reviews, plus an allowance for reverse shipping. When the live price is not available, the result is marked as estimated.</p>
               </div>
               <div className="p-5 rounded-xl border border-white/10 bg-white/[0.02]">
                 <h3 className="text-base font-semibold mb-1.5 text-white">Can I analyze competitor products?</h3>

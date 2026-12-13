@@ -76,7 +76,7 @@ export default function KPICards({ data }: KPICardsProps) {
       >
         <div className="absolute top-0 left-0 w-1 h-full bg-rose-500 rounded-l-xl"></div>
         <div className="flex items-center justify-between pl-1">
-          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Avg. Return Risk</span>
+          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Avg. Return Risk (est.)</span>
           <div className="w-4 h-4 rounded-full bg-white/5 flex items-center justify-center text-neutral-400 text-[9px] font-bold cursor-help group-hover:bg-rose-500/20 group-hover:text-rose-400 transition-colors">
             i
           </div>

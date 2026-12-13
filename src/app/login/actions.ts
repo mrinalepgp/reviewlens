@@ -12,9 +12,8 @@ import {
 } from '@/lib/auth/session';
 
 interface OperatorAccountConfig {
-  /** Env var holding the account password. Falls back to `fallbackPassword` outside production. */
+  /** Env var holding the account password. There is no checked-in fallback. */
   passwordEnvVar: string;
-  fallbackPassword: string;
   id: string;
   role: Role;
   plan: string;
@@ -25,15 +24,14 @@ interface OperatorAccountConfig {
 /**
  * Seeded operator accounts. These bypass Supabase's email-confirmation round
  * trip, so they are deliberately narrow:
- *   - passwords come from the environment in production (the checked-in
- *     fallback is refused when NODE_ENV === 'production'),
+ *   - passwords come only from the environment (no password is checked in;
+ *     the account is unavailable until its env var is set),
  *   - the resulting cookie is HMAC signed and expiry-bound,
  *   - set OPERATOR_LOGIN_DISABLED=true to switch the path off entirely.
  */
 const OPERATOR_ACCOUNTS: Record<string, OperatorAccountConfig> = {
   'reviewlens_admin@reviewlens.com': {
     passwordEnvVar: 'SUPERADMIN_PASSWORD',
-    fallbackPassword: 'Admin@ReviewLens2026#',
     id: '05eb3af6-709c-4304-8223-57fd63dc385f',
     role: 'superadmin',
     plan: 'Enterprise',
@@ -42,7 +40,6 @@ const OPERATOR_ACCOUNTS: Record<string, OperatorAccountConfig> = {
   },
   'reviewlens_free@reviewlens.com': {
     passwordEnvVar: 'DEMO_VIEWER_PASSWORD',
-    fallbackPassword: 'FreeUser@2026#',
     id: '3d09da9c-b1fd-4c46-9e25-300b5b010379',
     role: 'viewer',
     plan: 'Starter',
@@ -53,9 +50,7 @@ const OPERATOR_ACCOUNTS: Record<string, OperatorAccountConfig> = {
 
 function resolveOperatorPassword(account: OperatorAccountConfig): string | null {
   const fromEnv = process.env[account.passwordEnvVar];
-  if (fromEnv && fromEnv.length > 0) return fromEnv;
-  if (process.env.NODE_ENV === 'production') return null;
-  return account.fallbackPassword;
+  return fromEnv && fromEnv.length > 0 ? fromEnv : null;
 }
 
 /** Timing-safe-ish comparison for short secrets; avoids early-exit on length. */

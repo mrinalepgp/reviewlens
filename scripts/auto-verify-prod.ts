@@ -101,11 +101,11 @@ async function runTest() {
       }
 
       console.log('📸 Capturing visual proof...');
-      if (!fs.existsSync('public')) {
-        fs.mkdirSync('public');
+      if (!fs.existsSync('artifacts')) {
+        fs.mkdirSync('artifacts');
       }
-      await page.screenshot({ path: 'public/test-proof.png', fullPage: true });
-      console.log('✅ Visual proof saved to public/test-proof.png');
+      await page.screenshot({ path: 'artifacts/test-proof.png', fullPage: true });
+      console.log('✅ Visual proof saved to artifacts/test-proof.png');
 
       console.log('🚀 100% AUTONOMOUS LIVE SMOKE TEST COMPLETED SUCCESSFULLY');
       
@@ -118,11 +118,11 @@ async function runTest() {
       console.error(`Attempt ${attempt} failed:`, error);
       try {
         if (page) {
-          if (!fs.existsSync('public')) {
-            fs.mkdirSync('public');
+          if (!fs.existsSync('artifacts')) {
+            fs.mkdirSync('artifacts');
           }
-          await page.screenshot({ path: `public/test-proof-failure-attempt-${attempt}.png`, fullPage: true });
-          console.log(`📸 Failure screenshot saved to public/test-proof-failure-attempt-${attempt}.png`);
+          await page.screenshot({ path: `artifacts/test-proof-failure-attempt-${attempt}.png`, fullPage: true });
+          console.log(`📸 Failure screenshot saved to artifacts/test-proof-failure-attempt-${attempt}.png`);
         }
       } catch {}
       

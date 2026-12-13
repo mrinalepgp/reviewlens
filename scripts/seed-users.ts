@@ -29,10 +29,21 @@ if (!supabaseUrl) {
   process.exit(1);
 }
 
+// Seed credentials come from the environment (.env.local) — never commit them.
+const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@example.com';
+const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+const freeEmail = process.env.SEED_FREE_EMAIL || 'free-user@example.com';
+const freePassword = process.env.SEED_FREE_PASSWORD;
+
+if (!adminPassword || !freePassword) {
+  console.error('❌ Error: set SEED_ADMIN_PASSWORD and SEED_FREE_PASSWORD in .env.local before seeding.');
+  process.exit(1);
+}
+
 const accounts = [
   {
-    email: 'reviewlens_admin@reviewlens.com',
-    password: 'Admin@ReviewLens2026#',
+    email: adminEmail,
+    password: adminPassword,
     fullName: 'ReviewLens Admin',
     role: 'admin',
     planTier: 'Enterprise',
@@ -40,8 +51,8 @@ const accounts = [
     subscriptionStatus: 'enterprise'
   },
   {
-    email: 'reviewlens_free@reviewlens.com',
-    password: 'FreeUser@2026#',
+    email: freeEmail,
+    password: freePassword,
     fullName: 'ReviewLens Free User',
     role: 'free',
     planTier: 'Free',
