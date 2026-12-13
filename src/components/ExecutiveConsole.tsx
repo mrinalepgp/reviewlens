@@ -67,7 +67,30 @@ interface StoredAnalysisFields {
  * Canonical data transformer for Executive Console Modal.
  * Extracts accurate numerical price (e.g. ₹399 -> 399) and reviews array.
  */
-export function extractModalPriceAndReviews(product: Record<string, any> | null | undefined): {
+/** Fields the modal may find on a product, from a live summary or a stored row. */
+interface ModalProductInput {
+  price?: unknown;
+  product_price?: unknown;
+  asp?: unknown;
+  margin_bleed_range?: unknown;
+  title?: string;
+  product_title?: string;
+  product_name?: string;
+  category?: string;
+  raw_reviews?: unknown;
+  reviews?: unknown;
+  shield_radar?: { price?: unknown; asp?: unknown; raw_reviews?: unknown } | null;
+  competitor_benchmarks?: { price?: unknown; asp?: unknown } | null;
+  intelligence?: {
+    price?: unknown;
+    category?: string;
+    raw_reviews?: unknown;
+    reviews?: unknown;
+    executiveScorecard?: { price?: unknown } | null;
+  } | null;
+}
+
+export function extractModalPriceAndReviews(product: ModalProductInput | null | undefined): {
   extractedPrice: number;
   reviews: LooseReview[];
 } {

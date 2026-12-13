@@ -157,3 +157,5 @@ Optional: set passwords in `.env.local` and run `npx tsx scripts/seed-users.ts` 
 ---
 
 Built by **Mrinal Rath** · [LinkedIn](https://www.linkedin.com/in/mrinal-rath-b3110495/) · [GitHub](https://github.com/mrinalepgp)
+
+Licensed under the [MIT License](LICENSE).

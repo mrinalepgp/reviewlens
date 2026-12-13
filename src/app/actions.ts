@@ -751,9 +751,9 @@ export async function fetchDashboardStateAction() {
         email: user.email,
         full_name: profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || '',
         whatsapp_number: seller?.whatsapp_number || '',
-        company_name: user.user_metadata?.company_name || '',
-        whatsapp_alerts_enabled: user.user_metadata?.whatsapp_alerts_enabled || false,
-        providers: user.app_metadata?.providers || [],
+        company_name: String(user.user_metadata?.company_name || ''),
+        whatsapp_alerts_enabled: Boolean(user.user_metadata?.whatsapp_alerts_enabled),
+        providers: Array.isArray(user.app_metadata?.providers) ? (user.app_metadata.providers as string[]) : [],
         initials: user.email ? user.email.substring(0, 2).toUpperCase() : 'RL',
         credits: isAdmin ? 99999 : (profile?.credits ?? 0),
         plan: profile?.plan_tier ?? plan.name
