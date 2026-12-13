@@ -161,6 +161,12 @@ Optional: set passwords in `.env.local` and run `npx tsx scripts/seed-users.ts` 
 3. **Scrapers break, so plan for it.** Using three extraction levels, with AI as the last resort, kept the pipeline working when marketplace HTML changed.
 4. **Show your assumptions.** For money figures, a clearly labelled estimate builds more trust than a precise-looking number.
 
+## Security notes
+
+- No API keys or passwords are stored in this repository. Configuration comes from environment variables (see `.env.example`).
+- The public deployment runs in demo mode and has no scraping or AI keys configured, so it cannot make paid calls.
+- Supabase Row Level Security limits every user to their own data; protected routes and server actions re-check the session and role.
+
 ## Limitations
 
 - The return-risk score is a heuristic based on the share of 1–2★ reviews, not a measured return rate.
