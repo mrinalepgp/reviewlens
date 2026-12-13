@@ -1,7 +1,7 @@
 import { ReviewPayload, Marketplace, EnterpriseIntelligence } from './scraper';
 import { cleanAndParseJSON } from './ai';
 import { computeBleed, computeCapitalProtected } from './bleed';
-import { resolveReturnRisk, ADDRESSABLE_DEFECT_LABELS } from './taxonomy';
+import { resolveReturnRisk, resolveAspect, ADDRESSABLE_DEFECT_LABELS } from './taxonomy';
 import { analyzeReviewAuthenticity, SIGNAL_LABELS, type FakeSignal } from './fakeReview';
 import type { LooseDefect, LooseVernacular } from './types';
 
@@ -448,7 +448,16 @@ export async function executeMapReduceAnalysis(
     }),
   });
 
-  const estimatedCapitalProtected = computeCapitalProtected(bleed, ADDRESSABLE_DEFECT_LABELS);
+  // AI cluster titles are free text, so they rarely equal a taxonomy label
+  // exactly. Treat a cluster as addressable by the seller unless it maps to a
+  // delivery-stage (courier) defect.
+  const addressableLabels = defectClusters
+    .map((cluster) => cluster.title || cluster.subIssue || 'Unclassified Defect')
+    .filter((label) =>
+      ADDRESSABLE_DEFECT_LABELS.some((l) => l.toLowerCase() === label.toLowerCase()) ||
+      resolveAspect(label, deducedCategory) !== 'Delivery'
+    );
+  const estimatedCapitalProtected = computeCapitalProtected(bleed, addressableLabels);
 
   // ── Fake review radar ─────────────────────────────────────────────────────
   const radar = analyzeReviewAuthenticity(

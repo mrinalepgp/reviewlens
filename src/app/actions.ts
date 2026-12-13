@@ -8,6 +8,7 @@ import { createClient, getAuthenticatedUser } from "@/utils/supabase/server";
 import { hasRole } from "@/lib/auth/rbac";
 import { getPlan } from "@/lib/pricing";
 import { errorMessage } from "@/lib/errors";
+import { LIVE_AUDITS_PAUSED_MESSAGE, liveAuditsEnabled } from "@/lib/liveAudits";
 
 export interface AnalyzedProductSummary {
   id?: string;
@@ -80,6 +81,11 @@ export async function analyzeUrlsAction(
   urls: string[],
   options?: { startDate?: string; endDate?: string; isComparison?: boolean; reviewLimit?: number }
 ): Promise<AnalyzeUrlsResponse> {
+
+  // Live audits call paid APIs; the public demo keeps them switched off.
+  if (!liveAuditsEnabled()) {
+    return { success: false, summaries: [], error: LIVE_AUDITS_PAUSED_MESSAGE };
+  }
 
   try {
     const brightDataKey = process.env.BRIGHTDATA_API_KEY;
@@ -570,6 +576,10 @@ export async function fetchProductReviewsAction(productId: string) {
 }
 
 export async function compareCompetitorAction(baseIntelligence: EnterpriseIntelligence, competitorUrl: string) {
+  if (!liveAuditsEnabled()) {
+    return { success: false, error: LIVE_AUDITS_PAUSED_MESSAGE };
+  }
+
   try {
     // Scraping + Gemini calls cost money on every invocation; this Server
     // Action is a public endpoint, so it must authenticate before spending.

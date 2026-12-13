@@ -159,20 +159,15 @@ export default function LoginPage() {
                   </svg>
                 )}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  (document.getElementById('email') as HTMLInputElement).value = 'demo@merchant.com';
-                  (document.getElementById('password') as HTMLInputElement).value = 'demo123';
-                  (document.querySelector('form') as HTMLFormElement).requestSubmit();
-                }}
+              <Link
+                href="/demo"
                 className="w-full inline-flex justify-center items-center gap-2 py-2.5 px-4 border border-emerald-500/30 rounded-xl shadow-sm bg-emerald-500/10 text-sm font-medium text-emerald-400 hover:bg-emerald-500/20 transition-colors"
               >
-                Demo Login
+                View sample report (no login)
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
-              </button>
+              </Link>
             </div>
           </form>
         </div>

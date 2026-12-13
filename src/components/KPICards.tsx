@@ -127,7 +127,7 @@ export default function KPICards({ data }: KPICardsProps) {
       >
         <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500 rounded-l-xl"></div>
         <div className="flex items-center justify-between pl-1">
-          <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Capital Protected</span>
+          <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Preventable Loss / yr (est.)</span>
           <div className="w-4 h-4 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-[9px] font-bold cursor-help transition-colors">
             i
           </div>

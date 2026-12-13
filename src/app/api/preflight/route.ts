@@ -2,10 +2,15 @@ import { NextResponse } from 'next/server';
 import { estimateAuditPreFlight } from '@/lib/scraper';
 import { getAuthenticatedUser } from '@/utils/supabase/server';
 import { errorMessage } from '@/lib/errors';
+import { LIVE_AUDITS_PAUSED_MESSAGE, liveAuditsEnabled } from '@/lib/liveAudits';
 
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  if (!liveAuditsEnabled()) {
+    return NextResponse.json({ success: false, error: LIVE_AUDITS_PAUSED_MESSAGE }, { status: 503 });
+  }
+
   try {
     // Pre-flight estimation performs a live fetch, so it is gated like any
     // other billable operation.
