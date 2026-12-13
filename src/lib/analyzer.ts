@@ -95,57 +95,80 @@ function chunkReviews<T>(items: T[], chunkSize: number): T[][] {
   return chunks;
 }
 
+/**
+ * Fallback used only when the AI step fails. Instead of returning fixed
+ * percentages, it counts how many real reviews mention each broad problem
+ * (simple keyword match, English + common Hinglish words), so every number
+ * shown is backed by the reviews. The text says clearly that it is a
+ * keyword-based estimate.
+ */
+const FALLBACK_BUCKETS: Array<{
+  id: string;
+  title: string;
+  category: string;
+  subIssue: string;
+  pattern: RegExp;
+  factoryFixAction: string;
+  listingGapAlert: string;
+}> = [
+  {
+    id: 'cluster-1',
+    title: 'Build Quality & Damage',
+    category: 'Build Integrity',
+    subIssue: 'Build quality',
+    pattern: /\b(broke|broken|break|crack|cheap|poor quality|bad quality|damage|damaged|defect|faulty|stopped working|not working|kharab|tut|toot)/i,
+    factoryFixAction: 'Review supplier batch quality checks for the parts customers say break or fail.',
+    listingGapAlert: 'Make sure listing photos and material details match the product that ships.',
+  },
+  {
+    id: 'cluster-2',
+    title: 'Size, Fit & Specification Mismatch',
+    category: 'Catalog Spec Discrepancy',
+    subIssue: 'Size / spec mismatch',
+    pattern: /\b(size|fit|fitting|small|large|tight|loose|colou?r|different|not as shown|mismatch|chota|chhota|bada)/i,
+    factoryFixAction: 'Check that the shipped size, colour and specs match the catalogue for each batch.',
+    listingGapAlert: 'Add a clear size chart and accurate colour photos to reduce fit and colour returns.',
+  },
+  {
+    id: 'cluster-3',
+    title: 'Packaging & Delivery Issues',
+    category: 'Packaging Integrity',
+    subIssue: 'Packaging / delivery',
+    pattern: /\b(packag|box|delivery|delivered|late|crushed|torn|leak|missing)/i,
+    factoryFixAction: 'Improve protective packaging for the items customers report as damaged in transit.',
+    listingGapAlert: 'Set clear delivery expectations in the listing.',
+  },
+];
+
 function generateCategoryAgnosticFallbackClusters(productTitle: string, reviews: ReviewPayload[]): DefectCluster[] {
-  // Use ONLY real extracted review content — never fabricate quotes
-  const rawQuotes = reviews.map(r => sanitizeCustomerQuote(r.content, productTitle)).filter(c => c && c.trim().length > 5);
+  // Use ONLY real extracted review content — never fabricate quotes or shares.
+  const total = reviews.length || 1;
 
-  const getQuotes = (start: number, end: number): string[] =>
-    rawQuotes.length >= end ? rawQuotes.slice(start, end) : rawQuotes.slice(0, 1);
+  return FALLBACK_BUCKETS.map((bucket) => {
+    const matches = reviews.filter((r) => bucket.pattern.test(r.content || ''));
+    const share = Math.round((matches.length / total) * 100);
+    const severity: DefectCluster['severity'] = share >= 30 ? 'Critical' : share >= 15 ? 'High' : 'Moderate';
+    const quotes = matches
+      .map((r) => sanitizeCustomerQuote(r.content, productTitle))
+      .filter((c) => c && c.trim().length > 5)
+      .slice(0, 2);
+    const note = `Keyword-based estimate (AI analysis was unavailable): ${matches.length} of ${reviews.length} reviews mention this.`;
 
-  return [
-    {
-      id: "cluster-1",
-      title: "Material & Structural Integrity",
-      sharePercentage: 42,
-      severity: "Critical",
-      vernacularQuotes: getQuotes(0, 2),
-      rootCauseDiagnostic: `Structural stress analysis indicates manufacturing quality or raw material grade discrepancies for "${productTitle}".`,
-      factoryFixAction: `Audit supplier batch quality and reinforce component manufacturing tolerances for ${productTitle}.`,
-      listingGapAlert: `Ensure listing copy and carousel graphics accurately reflect physical specifications of ${productTitle}.`,
-      category: "Build Integrity",
-      subIssue: "Structural build quality",
-      frequencyPercent: 42,
-      description: `Structural stress analysis indicates quality discrepancies for ${productTitle}.`
-    },
-    {
-      id: "cluster-2",
-      title: "Specification & Dimensional Discrepancy",
-      sharePercentage: 33,
-      severity: "High",
-      vernacularQuotes: getQuotes(2, 4),
-      rootCauseDiagnostic: `Listing specification mismatch between catalog imagery and physical batch delivery for "${productTitle}".`,
-      factoryFixAction: `Update factory calibration and quality check jigs to enforce dimensional accuracy.`,
-      listingGapAlert: `Add accurate dimension infographics and sizing guides to product gallery to prevent fit returns.`,
-      category: "Catalog Spec Discrepancy",
-      subIssue: "Specification & fit mismatch",
-      frequencyPercent: 33,
-      description: `Specification mismatch between catalog graphics and physical delivery for ${productTitle}.`
-    },
-    {
-      id: "cluster-3",
-      title: "Packaging & Transit Protection",
-      sharePercentage: 25,
-      severity: "Moderate",
-      vernacularQuotes: getQuotes(4, 5),
-      rootCauseDiagnostic: `Transit stress during fulfillment causing outer box compression and minor cosmetic blemishes.`,
-      factoryFixAction: `Implement 3-ply corrugated bubble cushion inner protection for all fulfillment shipments.`,
-      listingGapAlert: `Highlight protective transit packaging seal in customer delivery notes.`,
-      category: "Packaging Integrity",
-      subIssue: "Transit packaging protection",
-      frequencyPercent: 25,
-      description: `Transit stress causing outer box compression during fulfillment.`
-    }
-  ];
+    return {
+      id: bucket.id,
+      title: bucket.title,
+      sharePercentage: share,
+      severity,
+      vernacularQuotes: quotes,
+      rootCauseDiagnostic: note,
+      factoryFixAction: bucket.factoryFixAction,
+      listingGapAlert: bucket.listingGapAlert,
+      category: bucket.category,
+      subIssue: bucket.subIssue,
+      frequencyPercent: share,
+      description: note,
+    };
+  }).sort((a, b) => b.sharePercentage - a.sharePercentage);
 }
 
 async function mapReviewChunk(
@@ -159,7 +182,7 @@ async function mapReviewChunk(
   
   const payloadSnippet = batch.map((r, i) => `[${i+1}] Rating: ${r.rating}★ | Content: "${sanitizeCustomerQuote(r.content, productTitle)}"`).join('\n');
   
-  const modelCandidates = ["gemini-1.5-flash", "gemini-2.5-flash", "gemini-2.0-flash"];
+  const modelCandidates = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
   const promptText = `
 You are ReviewLens Executive Quality Intelligence AI analyzing customer reviews.
 PRODUCT TITLE: "${productTitle}"
@@ -183,8 +206,7 @@ DYNAMIC AI INSTRUCTIONS (100% CATEGORY-AGNOSTIC):
      * Eyewear/Sunglasses: Lenskart, Vincent Chase, IDEE, Fastrack, Ray-Ban
      * Bags/Accessories: Wildcraft, American Tourister, Safari, Skybags, Lavie
    - Each competitor MUST include a concrete operational advantage (e.g., "Standardized size chart with zero shrinkage pre-wash", "48-hour defect replacement SLA").
-   - reviewsCount should be a realistic number (e.g., 4200, 8500, 3100), NOT small round numbers.
-   - benchmarkRisk should be a realistic percentage (e.g., 8.5, 11.2, 14.8).
+   - You do NOT have competitor review data. Do NOT invent numbers for competitors: no review counts, return-risk percentages, industry averages or category ranks. Competitor suggestions are qualitative only and will be labelled in the UI as an AI estimate.
 3. Extract 3 to 5 comprehensive, product-specific defect clusters, root cause diagnostics, factory fix actions, listing gap alerts, and native vernacular/Hinglish phrase decodes strictly tailored to this product and its category. Never output cross-domain terms!
 4. CRITICAL VERNACULAR QUOTE RULE: In 'rawVernacularText' and 'context', strip out redundant long product keyword titles so the quote reads naturally as authentic customer voice (e.g. 'The product stopped working after two days of usage...'). Never include full product titles or catalog SEO noise inside quotes!
 5. keyTakeaways: Generate exactly 2 strategic takeaways that directly reference the competitor brands by name AND cite specific review-driven insights from the audited product. Do NOT use generic template language.
@@ -218,12 +240,10 @@ Return raw JSON ONLY matching this schema:
     }
   ],
   "competitorRadar": {
-    "industryBenchmarkRisk": 15.5,
-    "categoryRank": "#12 in Category SKUs",
     "competitors": [
-      { "name": "Real Indian Brand Name (e.g. boAt)", "benchmarkRisk": 8.5, "reviewsCount": 4200, "advantage": "Concrete operational advantage like '30-day no-questions-asked replacement'" },
-      { "name": "Second Real Indian Brand", "benchmarkRisk": 11.2, "reviewsCount": 3100, "advantage": "Specific product quality differentiator" },
-      { "name": "Third Real Indian Brand", "benchmarkRisk": 14.8, "reviewsCount": 2800, "advantage": "Specific listing or QC advantage" }
+      { "name": "Real Indian Brand Name (e.g. boAt)", "advantage": "Concrete operational advantage like '30-day no-questions-asked replacement'" },
+      { "name": "Second Real Indian Brand", "advantage": "Specific product quality differentiator" },
+      { "name": "Third Real Indian Brand", "advantage": "Specific listing or QC advantage" }
     ],
     "keyTakeaways": [
       "Strategic takeaway referencing specific competitor brand AND review insight from audited product",
@@ -351,7 +371,9 @@ export async function executeMapReduceAnalysis(
   const totalNegativeCount = reviews.filter((r) => r.rating <= 2).length;
   const negativeRatio = totalNegativeCount / (reviews.length || 1);
 
-  // Compute realistic Return Risk % (strictly 15.0% - 40.0% based on negative review ratio)
+  // Return Risk % is a simple heuristic, not a measured return rate:
+  // 15% baseline + up to 35 points scaled by the share of 1–2★ reviews,
+  // capped at 40%. The UI labels it as an estimate.
   const weightedReturnRiskScore = Number(Math.min(40.0, Math.max(15.0, Number((negativeRatio * 35.0 + 15.0).toFixed(1)))));
   const listingHealthScore = Math.max(10, Math.round(100 - weightedReturnRiskScore));
 
@@ -364,13 +386,17 @@ export async function executeMapReduceAnalysis(
   // First batch that produced a radar wins; taken up front so the value is a
   // plain const rather than a closure-assigned `let`.
   const rawCompetitorRadar = mapResults.find((mr) => mr.competitorRadar)?.competitorRadar;
+  // Competitor suggestions are qualitative AI estimates. Any numbers the model
+  // returns for competitors are dropped, because we have no data behind them.
   const aiCompetitorRadar = rawCompetitorRadar
     ? {
-        ...rawCompetitorRadar,
-        yourReturnRisk:
-          rawCompetitorRadar.yourReturnRisk == null || isNaN(rawCompetitorRadar.yourReturnRisk)
-            ? weightedReturnRiskScore
-            : rawCompetitorRadar.yourReturnRisk,
+        competitors: (rawCompetitorRadar.competitors ?? []).map((c) => ({
+          name: c.name,
+          advantage: c.advantage,
+        })),
+        keyTakeaways: rawCompetitorRadar.keyTakeaways ?? [],
+        yourReturnRisk: weightedReturnRiskScore,
+        isAiEstimate: true,
       }
     : null;
 
@@ -386,9 +412,10 @@ export async function executeMapReduceAnalysis(
     }
   });
 
-  // Ensure we have 3-5 defect clusters
-  const defectClusters: DefectCluster[] = rawConsolidatedDefects.length >= 3 
-    ? rawConsolidatedDefects.slice(0, 5) 
+  // Prefer whatever the AI found (up to 5 clusters); use the keyword-based
+  // fallback only when the AI step returned nothing.
+  const defectClusters: DefectCluster[] = rawConsolidatedDefects.length >= 1
+    ? rawConsolidatedDefects.slice(0, 5)
     : generateCategoryAgnosticFallbackClusters(productTitle, reviews);
 
   const primaryRiskDriver = defectClusters[0]?.title || defectClusters[0]?.subIssue || "Material & Build Discrepancy";
@@ -452,9 +479,8 @@ export async function executeMapReduceAnalysis(
 
   // Only use AI-generated competitor radar — no static fallback brands
   const competitorRadar = aiCompetitorRadar || {
-    industryBenchmarkRisk: 16.5,
     yourReturnRisk: weightedReturnRiskScore,
-    categoryRank: "#12 in Category SKUs",
+    isAiEstimate: true,
     competitors: [],
     keyTakeaways: [
       "Run analysis to generate category-specific Indian competitor benchmarks via Gemini AI."

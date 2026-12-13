@@ -259,8 +259,9 @@ Seller Central Admin`;
 
   const competitorRadar = intelligence.competitorRadar || intelligence.competitor_benchmarks || null;
   const yourReturnRiskVal = competitorRadar?.yourReturnRisk ?? cohortRiskScore ?? stored.return_risk_score ?? 36;
-  const industryBenchmarkRiskVal = competitorRadar?.industryBenchmarkRisk ?? 16.5;
-  const categoryRankVal = competitorRadar?.categoryRank || "#12 in Category SKUs";
+  // No invented defaults: older stored analyses may carry these, new ones don't.
+  const industryBenchmarkRiskVal = competitorRadar?.industryBenchmarkRisk ?? null;
+  const categoryRankVal = competitorRadar?.categoryRank || null;
   const competitorsList = (competitorRadar?.competitors && competitorRadar.competitors.length > 0)
     ? competitorRadar.competitors
     : [];
@@ -846,20 +847,32 @@ Seller Central Admin`;
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Category Benchmark Overview</span>
                         <span className="text-[10px] font-extrabold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 uppercase">
-                          {categoryRankVal}
+                          AI estimate
                         </span>
+                        {categoryRankVal && (
+                          <span className="text-[10px] font-extrabold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 uppercase">
+                            {categoryRankVal}
+                          </span>
+                        )}
                       </div>
                       <h4 className="text-lg font-black text-white">Comparative Return Risk Analysis</h4>
+                      <p className="text-[11px] text-neutral-400 mt-1">
+                        Competitors are suggested by AI from the product category. They are not measured from competitor reviews.
+                      </p>
                     </div>
 
                     <div className="flex items-center gap-6">
+                      {industryBenchmarkRiskVal != null && (
+                        <>
+                          <div className="text-center">
+                            <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Industry Avg Risk</span>
+                            <span className="text-2xl font-black text-emerald-400 tabular-nums">{industryBenchmarkRiskVal}%</span>
+                          </div>
+                          <div className="h-8 w-px bg-white/10"></div>
+                        </>
+                      )}
                       <div className="text-center">
-                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Industry Avg Risk</span>
-                        <span className="text-2xl font-black text-emerald-400 tabular-nums">{industryBenchmarkRiskVal}%</span>
-                      </div>
-                      <div className="h-8 w-px bg-white/10"></div>
-                      <div className="text-center">
-                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Your Listing Risk</span>
+                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Your Listing Risk (est.)</span>
                         <span className="text-2xl font-black text-rose-400 tabular-nums">{yourReturnRiskVal}%</span>
                       </div>
                     </div>
@@ -867,7 +880,7 @@ Seller Central Admin`;
 
                   {/* Top 3 Category Leaders */}
                   <div className="flex flex-col gap-3">
-                    <h5 className="text-xs font-bold text-neutral-300 uppercase tracking-wider">Top 3 Category Leaders (Benchmark Comparison)</h5>
+                    <h5 className="text-xs font-bold text-neutral-300 uppercase tracking-wider">Likely Category Leaders (AI suggestions)</h5>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       {competitorsList.map((comp: { name?: string; benchmarkRisk?: number; reviewsCount?: number; advantage?: string }, cIdx: number) => (
                         <div key={cIdx} className="bg-black/40 border border-white/10 rounded-xl p-4 flex flex-col gap-2 relative overflow-hidden">
@@ -875,12 +888,13 @@ Seller Central Admin`;
                             <span className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
                               Leader #{cIdx + 1}
                             </span>
-                            <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                              {comp.benchmarkRisk}% Return Risk
-                            </span>
+                            {comp.benchmarkRisk != null && (
+                              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                                {comp.benchmarkRisk}% Return Risk
+                              </span>
+                            )}
                           </div>
                           <h6 className="text-sm font-bold text-white mt-1">{comp.name}</h6>
-                          <p className="text-xs text-neutral-400">{comp.reviewsCount} Audited Buyer Reviews</p>
                           <div className="mt-2 text-[11px] text-neutral-300 bg-white/5 p-2.5 rounded-lg border border-white/5 font-medium">
                             <span className="text-indigo-400 font-bold">Key Advantage:</span> {comp.advantage}
                           </div>

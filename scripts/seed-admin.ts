@@ -31,10 +31,15 @@ interface SeedAccount {
   credits: number;
 }
 
+if (!process.env.SUPERADMIN_PASSWORD || !process.env.DEMO_VIEWER_PASSWORD) {
+  console.error('Set SUPERADMIN_PASSWORD and DEMO_VIEWER_PASSWORD in .env.local before seeding.');
+  process.exit(1);
+}
+
 const ACCOUNTS: SeedAccount[] = [
   {
     email: process.env.SUPERADMIN_EMAIL || 'reviewlens_admin@reviewlens.com',
-    password: process.env.SUPERADMIN_PASSWORD || 'Admin@ReviewLens2026#',
+    password: process.env.SUPERADMIN_PASSWORD as string,
     fullName: 'ReviewLens Administrator',
     role: 'superadmin',
     planCode: 'enterprise',
@@ -43,7 +48,7 @@ const ACCOUNTS: SeedAccount[] = [
   },
   {
     email: process.env.DEMO_VIEWER_EMAIL || 'reviewlens_free@reviewlens.com',
-    password: process.env.DEMO_VIEWER_PASSWORD || 'FreeUser@2026#',
+    password: process.env.DEMO_VIEWER_PASSWORD as string,
     fullName: 'ReviewLens Demo Viewer',
     role: 'viewer',
     planCode: 'starter',

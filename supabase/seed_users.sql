@@ -3,13 +3,14 @@
 -- Run this script in your Supabase SQL Editor (Dashboard > SQL Editor)
 -- 
 -- Accounts created:
--- 1) reviewlens_admin@reviewlens.com (Admin / Unlimited Developer)
---    Password: Admin@ReviewLens2026#
+-- 1) Admin user (Admin / Unlimited Developer)
 --    Role: admin, Plan: Enterprise, Credits: 99999, Limits: Unlimited
 --
--- 2) reviewlens_free@reviewlens.com (Restricted Free User)
---    Password: FreeUser@2026#
+-- 2) Free user (Restricted Free User)
 --    Role: free, Plan: Free, Credits: 3, Limits: 3 product links, 100 reviews cap
+--
+-- BEFORE RUNNING: replace the four placeholder values below with your own
+-- emails and strong passwords. Never commit real credentials to this file.
 -- ==============================================================================
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -18,11 +19,14 @@ DO $$
 DECLARE
   v_admin_id UUID;
   v_free_id UUID;
-  v_admin_email TEXT := 'reviewlens_admin@reviewlens.com';
-  v_admin_password TEXT := 'Admin@ReviewLens2026#';
-  v_free_email TEXT := 'reviewlens_free@reviewlens.com';
-  v_free_password TEXT := 'FreeUser@2026#';
+  v_admin_email TEXT := 'admin@example.com';
+  v_admin_password TEXT := 'CHANGE_ME_ADMIN_PASSWORD';
+  v_free_email TEXT := 'free-user@example.com';
+  v_free_password TEXT := 'CHANGE_ME_FREE_PASSWORD';
 BEGIN
+  IF v_admin_password LIKE 'CHANGE_ME%' OR v_free_password LIKE 'CHANGE_ME%' THEN
+    RAISE EXCEPTION 'Set real passwords in seed_users.sql before running it.';
+  END IF;
 
   -- ----------------------------------------------------------------------------
   -- 1. SEED ADMIN USER: reviewlens_admin@reviewlens.com

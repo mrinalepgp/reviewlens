@@ -46,11 +46,12 @@ async function main() {
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   let userId = '00000000-0000-0000-0000-000000000000';
+  // Test credentials come from .env.local — never hard-code them here.
   const { data: authData } = await supabase.auth.signInWithPassword({
-    email: 'reviewlens_admin@reviewlens.com',
-    password: 'admin123',
+    email: process.env.SEED_ADMIN_EMAIL || '',
+    password: process.env.SEED_ADMIN_PASSWORD || '',
   });
-  if (authData.user) {
+  if (authData?.user) {
     userId = authData.user.id;
     console.log('✓ Authenticated as admin');
   }

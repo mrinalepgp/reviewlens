@@ -42,3 +42,9 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# allow the env template
+!.env.example
+
+# local test screenshots
+/artifacts
