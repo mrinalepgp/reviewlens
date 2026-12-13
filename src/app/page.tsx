@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PLAN_LIST, formatInr } from "@/lib/pricing";
+import { publicDemoMode } from "@/lib/liveAudits";
+
+const GITHUB_URL = "https://github.com/mrinalepgp/reviewlens";
 
 export default async function Home(props: { searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const searchParams = props.searchParams ? await props.searchParams : undefined;
@@ -8,6 +11,10 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
   if (code && typeof code === 'string') {
     redirect(`/auth/callback?code=${code}&next=/reset-password`);
   }
+
+  // On the public demo, account links point to the demo and the code instead.
+  const demoMode = publicDemoMode();
+  const startHref = demoMode ? "/demo" : "/login";
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-50 selection:bg-indigo-500/30 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent">
@@ -26,11 +33,17 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
             <Link href="#docs" className="hover:text-white transition-colors">Documentation</Link>
           </nav>
           <div className="flex gap-3 items-center">
-            <Link href="/login" className="text-xs font-semibold text-neutral-300 hover:text-white transition-colors">
-              Log in
-            </Link>
-            <Link href="/login" className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-neutral-200 transition-colors shadow-sm">
-              Get Started
+            {demoMode ? (
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-neutral-300 hover:text-white transition-colors">
+                View Code
+              </a>
+            ) : (
+              <Link href="/login" className="text-xs font-semibold text-neutral-300 hover:text-white transition-colors">
+                Log in
+              </Link>
+            )}
+            <Link href={startHref} className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-neutral-200 transition-colors shadow-sm">
+              {demoMode ? "Try the Demo" : "Get Started"}
             </Link>
           </div>
         </div>
@@ -68,12 +81,23 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
                   <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
               </Link>
-              <Link 
-                href="/login" 
-                className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 px-6 py-2.5 rounded-full font-semibold text-sm transition-all"
-              >
-                Sign In
-              </Link>
+              {demoMode ? (
+                <a
+                  href={GITHUB_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 px-6 py-2.5 rounded-full font-semibold text-sm transition-all"
+                >
+                  View the Code
+                </a>
+              ) : (
+                <Link 
+                  href="/login" 
+                  className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 px-6 py-2.5 rounded-full font-semibold text-sm transition-all"
+                >
+                  Sign In
+                </Link>
+              )}
             </div>
 
             <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto animate-in fade-in duration-700 delay-150">
@@ -240,10 +264,10 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
                 <h3 className="text-2xl font-bold text-white mb-2">Ready to stop preventable return losses?</h3>
                 <p className="text-xs sm:text-sm text-neutral-400 mb-6">Find out which product problems are costing you returns, and what to fix first.</p>
                 <Link 
-                  href="/login" 
+                  href={startHref} 
                   className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-full font-bold text-sm transition-all shadow-[0_0_20px_rgba(79,70,229,0.35)] hover:shadow-[0_0_25px_rgba(79,70,229,0.5)]"
                 >
-                  Start Your Free Trial &rarr;
+                  {demoMode ? "Try the Demo" : "Start Your Free Trial"} &rarr;
                 </Link>
               </div>
             </div>
@@ -256,6 +280,11 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
             <div className="text-center mb-10">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Simple, Transparent Pricing</h2>
               <p className="text-sm text-neutral-400 max-w-xl mx-auto">Scale your margin recovery with a plan tailored for your catalog volume.</p>
+              {demoMode && (
+                <p className="mt-3 inline-block text-[11px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-full px-3 py-1">
+                  Planned pricing for the SaaS version. No payment system is connected, so nothing can be bought here.
+                </p>
+              )}
             </div>
             <div className="grid md:grid-cols-3 gap-5">
               {PLAN_LIST.map((plan) => (
@@ -289,14 +318,14 @@ export default async function Home(props: { searchParams?: Promise<{ [key: strin
                     ))}
                   </ul>
                   <Link
-                    href="/login"
+                    href={startHref}
                     className={
                       plan.highlighted
                         ? "w-full py-2.5 rounded-full text-center bg-indigo-600 hover:bg-indigo-500 transition-colors font-bold text-xs text-white shadow-md shadow-indigo-500/25"
                         : "w-full py-2.5 rounded-full text-center border border-white/10 hover:bg-white/5 transition-colors font-semibold text-xs"
                     }
                   >
-                    {plan.code === 'enterprise' ? 'Contact Sales' : 'Get Started'}
+                    {demoMode ? 'Try the Demo' : plan.code === 'enterprise' ? 'Contact Sales' : 'Get Started'}
                   </Link>
                 </div>
               ))}
