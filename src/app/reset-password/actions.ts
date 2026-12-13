@@ -2,8 +2,13 @@
 
 import { createClient } from '@/utils/supabase/server';
 import { redirect } from 'next/navigation';
+import { ACCOUNTS_CLOSED_MESSAGE, publicDemoMode } from '@/lib/liveAudits';
 
 export async function updatePassword(formData: FormData) {
+  if (publicDemoMode()) {
+    return { error: ACCOUNTS_CLOSED_MESSAGE };
+  }
+
   const password = formData.get('password') as string;
 
   if (!password || password.length < 8) {

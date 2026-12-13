@@ -10,6 +10,7 @@ import {
   OPERATOR_SESSION_COOKIE,
   encodeOperatorSession,
 } from '@/lib/auth/session';
+import { ACCOUNTS_CLOSED_MESSAGE, publicDemoMode } from '@/lib/liveAudits';
 
 interface OperatorAccountConfig {
   /** Env var holding the account password. There is no checked-in fallback. */
@@ -71,6 +72,10 @@ function safeRedirectTarget(raw: FormDataEntryValue | null): string {
 }
 
 export async function login(formData: FormData) {
+  if (publicDemoMode()) {
+    return { error: ACCOUNTS_CLOSED_MESSAGE };
+  }
+
   const email = (formData.get('email') as string || '').trim().toLowerCase();
   const password = (formData.get('password') as string || '').trim();
   const redirectTo = safeRedirectTarget(formData.get('redirectTo'));

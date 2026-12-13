@@ -3,8 +3,13 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { ACCOUNTS_CLOSED_MESSAGE, publicDemoMode } from '@/lib/liveAudits';
 
 export async function signup(formData: FormData) {
+  if (publicDemoMode()) {
+    return { error: ACCOUNTS_CLOSED_MESSAGE };
+  }
+
   const email = formData.get('email') as string
   const password = formData.get('password') as string
   const fullName = formData.get('fullName') as string

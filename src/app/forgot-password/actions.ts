@@ -1,8 +1,13 @@
 'use server';
 
 import { createClient } from '@/utils/supabase/server';
+import { ACCOUNTS_CLOSED_MESSAGE, publicDemoMode } from '@/lib/liveAudits';
 
 export async function sendResetLink(formData: FormData) {
+  if (publicDemoMode()) {
+    return { error: ACCOUNTS_CLOSED_MESSAGE, success: false };
+  }
+
   const email = formData.get('email') as string;
 
   if (!email) {
